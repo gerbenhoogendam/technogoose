@@ -93,9 +93,9 @@ code { font: 500 .88em ui-monospace, Menlo, monospace; background: #ffffff12; pa
 .sync { height: 420vh; }
 .sync .sticky { display: grid; grid-template-columns: 1.6fr 1fr; align-items: center; gap: 4vw; padding: 0 var(--gutter); }
 .stage { position: relative; aspect-ratio: 2000 / 1171; overflow: hidden; border-radius: 16px; box-shadow: 0 0 0 1px #ffffff22, 0 40px 120px #000c; }
-.zoom { position: absolute; inset: 0; transform-origin: 60.2% 58.3%; will-change: transform; }
+.zoom { position: absolute; inset: 0; transform-origin: 62% 52.8%; will-change: transform; }
 .zoom img { border-radius: 0; box-shadow: none; width: 100%; }
-.ring { position: absolute; left: 60.2%; top: 58.3%; width: 3.2%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--pink); box-shadow: 0 0 14px var(--pink);
+.ring { position: absolute; left: 62%; top: 52.8%; width: 3.2%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--pink); box-shadow: 0 0 14px var(--pink);
         transform: translate(-50%, -50%); animation: ping 1.4s ease-out infinite; opacity: 0; }
 @keyframes ping { 0% { transform: translate(-50%, -50%) scale(1); opacity: .95; } 100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
 .dim { position: absolute; inset: 0; background: #07080f; opacity: 0; }
@@ -190,3 +190,12 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
 .reduce .card { position: static; width: auto; transform: none !important; opacity: 1 !important; }
 .reduce .wide { height: auto; } .reduce .wide img { width: 100%; transform: none !important; }
 .reduce .logo, .reduce .word, .reduce .tagline, .reduce .ctas, .reduce .hero .meta, .reduce .ring { animation: none; }
+
+/* Icons: the ten geese */
+.geese { padding: clamp(90px, 16vh, 180px) var(--gutter); }
+.goose-grid { list-style: none; padding: 0; margin: 56px auto 0; max-width: 1000px; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 36px 20px; }
+.goose-grid li { display: flex; flex-direction: column; align-items: center; gap: 12px; font: 700 13px var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.goose-grid img { width: 128px; height: 128px; transition: transform .25s cubic-bezier(.2, 1.3, .4, 1); }
+.goose-grid li:hover img { transform: scale(1.08) rotate(-3deg); }
+.goose-grid li:first-child { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .goose-grid img { transition: none; } }

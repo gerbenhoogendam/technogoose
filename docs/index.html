@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Techno Goose — dual-pane file transfer for Mac</title>
-<meta name="description" content="Techno Goose is a free, open-source SFTP, FTP, FTPS and WebDAV client for macOS with dual panes, one-click sync, dry runs and undo.">
+<meta name="description" content="Techno Goose is a free, open-source SFTP, FTP, FTPS, WebDAV and SMB client for macOS with dual panes, a sync preview of every file, per-file choices and undo.">
 <meta property="og:title" content="Techno Goose — sync without fear">
-<meta property="og:description" content="A free dual-pane SFTP, FTP, FTPS and WebDAV client for Mac, with dry runs and undo.">
+<meta property="og:description" content="A free dual-pane SFTP, FTP, FTPS, WebDAV and SMB client for Mac. See every file before it moves, choose per file, undo anything.">
 <meta property="og:image" content="img/poster.jpg">
 <meta name="theme-color" content="#07080f">
 <link rel="icon" href="favicon.png">
@@ -20,7 +20,7 @@
 <header class="nav">
   <a class="brand" href="#top"><img src="img/icon.png" alt="" width="34" height="34"><span>Techno Goose</span></a>
   <nav aria-label="Sections">
-    <a href="#sync">Sync</a><a href="#themes">Themes</a><a href="#features">Features</a>
+    <a href="#sync">Sync</a><a href="#drop">Drop zones</a><a href="#themes">Themes</a><a href="#features">Features</a>
     <a href="https://github.com/gerbenhoogendam/technogoose">GitHub</a>
   </nav>
   <a class="btn small" href="https://github.com/gerbenhoogendam/technogoose/releases/latest">Download</a>
@@ -46,7 +46,7 @@
     </div>
   </section>
 
-  <div class="marquee" aria-hidden="true"><div class="track" data-drift="-.35">SFTP ✦ FTP ✦ FTPS ✦ WEBDAV ✦ LOCAL DISK ✦ SFTP ✦ FTP ✦ FTPS ✦ WEBDAV ✦ LOCAL DISK ✦ SFTP ✦ FTP ✦ FTPS ✦ WEBDAV ✦ LOCAL DISK ✦</div></div>
+  <div class="marquee" aria-hidden="true"><div class="track" data-drift="-.35">SFTP ✦ FTP ✦ FTPS ✦ WEBDAV ✦ SMB ✦ LOCAL DISK ✦ SFTP ✦ FTP ✦ FTPS ✦ WEBDAV ✦ SMB ✦ LOCAL DISK ✦ SFTP ✦ FTP ✦ FTPS ✦ WEBDAV ✦ SMB ✦ LOCAL DISK ✦</div></div>
 
   <!-- Side by side -->
   <section class="split">
@@ -72,15 +72,42 @@
           <span class="ring" aria-hidden="true"></span>
         </div>
         <div class="dim"></div>
-        <img class="sheet" src="img/dryrun-sheet.png" alt="Dry run: 19 files, 19,7 MB would go from A to B" width="900" height="635" loading="lazy">
+        <img class="sheet" src="img/preview-daylight.jpg" alt="Sync preview: every file with its size and date on both sides" width="1400" height="1021" loading="lazy">
       </div>
       <div class="steps">
-        <p class="kicker">02 / One-click sync</p>
-        <div class="step"><b>A → B</b><span>Upload what changed.</span></div>
-        <div class="step"><b>B → A</b><span>Pull the server back home.</span></div>
-        <div class="step"><b>A ⇄ B</b><span>Both ways. Newest wins.</span></div>
-        <div class="step"><b>Dry run</b><span>See every file and every megabyte before anything moves.</span></div>
+        <p class="kicker">02 / Sync preview</p>
+        <div class="step"><b>To right</b><span>Upload what changed.</span></div>
+        <div class="step"><b>To left</b><span>Pull the server back home.</span></div>
+        <div class="step"><b>Both ways</b><span>Newest wins.</span></div>
+        <div class="step"><b>Preview</b><span>Every file, with size and date on both sides, before anything moves.</span></div>
       </div>
+    </div>
+  </section>
+
+  <!-- Per file -->
+  <section class="split reverse">
+    <div class="copy">
+      <p class="kicker">03 / Per file</p>
+      <h2>You decide, file by file.</h2>
+      <p>The preview lists what differs, what exists on one side only and, if you want, what is the same. Under What happens, pick another direction or Leave alone, for one file or a whole selection. Back to the Rules undoes your choices.</p>
+    </div>
+    <div class="media">
+      <img class="framed" src="img/preview-lime.jpg" alt="Sync preview in Label Lime with the What happens column" width="2000" height="1458" data-depth=".08" loading="lazy">
+      <span class="float f2" data-depth=".22">≠ Different 14</span>
+      <span class="float f3" data-depth=".18">Leave alone</span>
+    </div>
+  </section>
+
+  <!-- Drop zones -->
+  <section class="split" id="drop">
+    <div class="copy">
+      <p class="kicker">04 / Drop zones</p>
+      <h2>Drop a folder, pick a zone.</h2>
+      <p>Drag a folder from Finder onto a pane. Drop it on Open to show it there, or on Copy to put it in the folder you are looking at. Drop two folders on Open to compare them side by side.</p>
+      <p>From Finder: right-click › Services › Open in Techno Goose. From Terminal: <code>open -a "Techno Goose" folder1 folder2</code>.</p>
+    </div>
+    <div class="media">
+      <img class="framed" src="img/zones-lime.jpg" alt="Two drop zones over a pane: Open and Copy" width="2000" height="1171" data-depth=".08" loading="lazy">
     </div>
   </section>
 
@@ -88,11 +115,11 @@
   <section class="scene undo" data-scene="undo">
     <div class="sticky">
       <div class="copy center">
-        <p class="kicker">03 / Undo + timeline</p>
+        <p class="kicker">05 / Undo + timeline</p>
         <h2>Every sync can be rolled back.</h2>
         <p>Replaced files are kept first, and a sync never deletes anything. Each connection gets a timeline of what changed, grouped by day.</p>
       </div>
-      <div class="pan"><img src="img/timeline-daylight.jpg" alt="Nova Daylight with the timeline of a sync" width="2000" height="947" loading="lazy"></div>
+      <div class="pan"><img src="img/timeline-daylight.jpg" alt="Nova Daylight with the timeline of a sync" width="2000" height="917" loading="lazy"></div>
     </div>
   </section>
 
@@ -100,18 +127,18 @@
   <section class="scene four" data-scene="four">
     <div class="sticky">
       <div class="copy center">
-        <p class="kicker">04 / Four browsers</p>
+        <p class="kicker">06 / Four browsers</p>
         <h2>Up to four locations at once.</h2>
         <p>Drag panes by their grip, resize them, and sync any two neighbours.</p>
       </div>
-      <div class="wide"><img src="img/four-pond.jpg" alt="Four panes: local site, live server, staging server and backups" width="2000" height="947" loading="lazy"></div>
+      <div class="wide"><img src="img/four-pond.jpg" alt="Four panes: local site, live server, staging server and backups" width="2000" height="914" loading="lazy"></div>
     </div>
   </section>
 
   <!-- Favorites -->
   <section class="split reverse">
     <div class="copy">
-      <p class="kicker">05 / Favorites</p>
+      <p class="kicker">07 / Favorites</p>
       <h2>Pin any folder. Local or server.</h2>
       <p>The sidebar shows where it lives in bold and the end of its path below. Right-click a server folder to make it the start folder for that bookmark.</p>
     </div>
@@ -126,7 +153,7 @@
     <div class="sticky">
       <div class="tint"></div>
       <div class="copy center">
-        <p class="kicker">06 / Themes</p>
+        <p class="kicker">08 / Themes</p>
         <h2>Five looks. One goose.</h2>
         <p class="theme-name" aria-live="polite">Nova Midnight</p>
       </div>
@@ -143,7 +170,7 @@
   <!-- 1984 -->
   <section class="mac" aria-labelledby="mac-h">
     <div class="mac-copy" data-depth="-.06">
-      <p class="kicker">07 / 1984 mode</p>
+      <p class="kicker">09 / 1984 mode</p>
       <h2 id="mac-h">Hello, Macintosh.</h2>
       <p>Pick Macintosh 512K and the whole app goes greyscale, in Chicago, with pinstripes on the active pane. No colour was harmed.</p>
     </div>
@@ -153,12 +180,33 @@
     </div>
   </section>
 
+  <!-- Icons -->
+  <section class="geese" aria-labelledby="geese-h">
+    <div class="copy center">
+      <p class="kicker">10 / Icons</p>
+      <h2 id="geese-h">Pick your goose.</h2>
+      <p>Ten app icons. Twin Lens is the default; the others are in Settings › Icon.</p>
+    </div>
+    <ul class="goose-grid">
+      <li><img src="img/geese/twin-lens.png" alt="" width="128" height="128" loading="lazy">Twin Lens</li>
+      <li><img src="img/geese/acid.png" alt="" width="128" height="128" loading="lazy">Acid</li>
+      <li><img src="img/geese/chrome.png" alt="" width="128" height="128" loading="lazy">Chrome</li>
+      <li><img src="img/geese/club.png" alt="" width="128" height="128" loading="lazy">Club</li>
+      <li><img src="img/geese/glass.png" alt="" width="128" height="128" loading="lazy">Glass</li>
+      <li><img src="img/geese/glitch.png" alt="" width="128" height="128" loading="lazy">Glitch</li>
+      <li><img src="img/geese/industrial.png" alt="" width="128" height="128" loading="lazy">Industrial</li>
+      <li><img src="img/geese/orbit.png" alt="" width="128" height="128" loading="lazy">Orbit</li>
+      <li><img src="img/geese/oscilloscope.png" alt="" width="128" height="128" loading="lazy">Oscilloscope</li>
+      <li><img src="img/geese/synth.png" alt="" width="128" height="128" loading="lazy">Synth</li>
+    </ul>
+  </section>
+
   <!-- Settings -->
   <section class="split settings">
     <div class="copy">
-      <p class="kicker">08 / Settings</p>
+      <p class="kicker">11 / Settings</p>
       <h2>Make it yours.</h2>
-      <p>Press ⌘, for the theme, hidden files, folder sizes, a sound when a sync is done, and how many syncs you can undo.</p>
+      <p>Press ⌘, for the theme, the app icon, hidden files, folder sizes, a sound when a sync is done, and how many syncs you can undo.</p>
     </div>
     <div class="media pair">
       <img class="s1" src="img/settings-midnight.png" alt="Settings in Nova Midnight" width="900" height="802" data-depth=".1" loading="lazy">
@@ -169,7 +217,7 @@
   <!-- Everything else -->
   <section class="features" id="features">
     <div class="copy center">
-      <p class="kicker">09 / And more</p>
+      <p class="kicker">12 / And more</p>
       <h2>Built for people who ship websites.</h2>
     </div>
     <div class="cols">
@@ -181,7 +229,7 @@
       <div class="col" data-depth="-.08">
         <article><h3>One-click backups</h3><p>Dated snapshots of a server. Unchanged files are APFS clones, so only changes download.</p></article>
         <article><h3>iCloud bookmarks</h3><p>Bookmarks sync between your Macs with a daily backup. Passwords stay in the Keychain.</p></article>
-        <article><h3>Coming from Cyberduck?</h3><p>Bookmarks › Import from Cyberduck brings your SFTP, FTP, FTPS and WebDAV bookmarks along.</p></article>
+        <article><h3>Coming from Cyberduck?</h3><p>Bookmarks › Import from Cyberduck brings your SFTP, FTP, FTPS, WebDAV and SMB bookmarks along.</p></article>
       </div>
       <div class="col" data-depth=".14">
         <article><h3>Your SSH keys</h3><p>SFTP uses the system <code>sftp</code>, so your keys and config just work.</p></article>
@@ -193,7 +241,7 @@
 
   <!-- Film -->
   <section class="film" id="film">
-    <div class="copy center"><p class="kicker">10 / The film</p><h2>57 seconds of Techno Goose.</h2></div>
+    <div class="copy center"><p class="kicker">13 / The film</p><h2>One minute of Techno Goose.</h2></div>
     <video controls preload="none" poster="img/poster.jpg" width="1280" height="720" data-depth=".04">
       <source src="promo.mp4" type="video/mp4">
     </video>
@@ -204,7 +252,7 @@
     <img class="logo big" src="img/icon.png" alt="" width="180" height="180" data-depth="-.2">
     <h2>Get Techno Goose.</h2>
     <a class="btn huge" href="https://github.com/gerbenhoogendam/technogoose/releases/latest">Download for Mac</a>
-    <p class="meta">Version 1.5.1 · Universal · macOS 14 or later · Notarised by Apple · MIT licence</p>
+    <p class="meta">Version 1.6 · Universal · macOS 14 or later · Notarised by Apple · MIT licence</p>
   </section>
 </main>
 
