@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 enum Proto: String, Codable, CaseIterable, Identifiable {
-    case sftp = "SFTP", ftp = "FTP", ftps = "FTPS", webdav = "WebDAV", webdavs = "WebDAV (HTTPS)", local = "Local Disk"
+    case sftp = "SFTP", ftp = "FTP", ftps = "FTPS", webdav = "WebDAV", webdavs = "WebDAV (HTTPS)", smb = "SMB", local = "Local Disk"
     var id: String { rawValue }
     var defaultPort: Int {
         switch self {
@@ -10,6 +10,7 @@ enum Proto: String, Codable, CaseIterable, Identifiable {
         case .ftp, .ftps: 21
         case .webdav: 80
         case .webdavs: 443
+        case .smb: 445
         case .local: 0
         }
     }
@@ -18,6 +19,7 @@ enum Proto: String, Codable, CaseIterable, Identifiable {
         case .sftp: "lock.shield"
         case .ftp, .ftps: "server.rack"
         case .webdav, .webdavs: "globe"
+        case .smb: "externaldrive.connected.to.line.below"
         case .local: "internaldrive"
         }
     }
@@ -47,8 +49,17 @@ struct Bookmark: Codable, Identifiable, Hashable {
     var title: String { nickname.isEmpty ? (proto == .local ? "Local Disk" : host) : nickname }
     var url: String { url(path) }
     func url(_ p: String) -> String {
-        let scheme = switch proto { case .sftp: "sftp"; case .ftp: "ftp"; case .ftps: "ftps"; case .webdav: "http"; case .webdavs: "https"; case .local: "file" }
-        return proto == .local ? "file://\(p)" : "\(scheme)://\(user.isEmpty ? "" : user + "@")\(host):\(port)\(p)"
+        let scheme = switch proto { case .sftp: "sftp"; case .ftp: "ftp"; case .ftps: "ftps"; case .webdav: "http"; case .webdavs: "https"; case .smb: "smb"; case .local: "file" }
+        if proto == .local { return "file://\(p)" }
+        if proto == .smb {
+            // Files live under the share's mount point, e.g. /Volumes/Public-1/a.txt; show them as smb://host/Public/a.txt.
+            var q = p
+            if p.hasPrefix("/Volumes/"), let share = path.split(separator: "/").first {
+                q = "/" + ([share] + p.split(separator: "/").dropFirst(2)).joined(separator: "/")
+            }
+            return "smb://\(user.isEmpty ? "" : user + "@")\(host)\(port == 445 || port == 0 ? "" : ":\(port)")\(q)"
+        }
+        return "\(scheme)://\(user.isEmpty ? "" : user + "@")\(host):\(port)\(p)"
     }
 }
 

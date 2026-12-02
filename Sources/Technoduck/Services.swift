@@ -1,4 +1,5 @@
 import Foundation
+import NetFS
 
 struct ServiceError: LocalizedError { let errorDescription: String? ; init(_ m: String) { errorDescription = m } }
 
@@ -30,8 +31,8 @@ extension FileService {
         }
     }
     func folderSize(_ dir: String) async -> (bytes: Int64, complete: Bool) {
-        // shortcut: remote folders stop counting after 5000 entries so huge trees don't hammer the server; raise if needed.
-        guard let w = try? await walk(self, dir, hidden: true, strict: false, limit: 5000) else { return (0, false) }
+        // shortcut: remote folders stop counting after 5000 entries (500 on FTP, where every listing is a new login) so huge trees don't hammer the server; raise if needed.
+        guard let w = try? await walk(self, dir, hidden: true, strict: false, limit: self is FTPService ? 500 : 5000) else { return (0, false) }
         return (w.files.values.reduce(0) { $0 + ($1.isDir ? 0 : $1.size) }, w.complete)
     }
 }
@@ -42,6 +43,7 @@ func makeService(_ b: Bookmark, password: String) -> FileService {
     case .ftp, .ftps: FTPService(b: b, password: password)
     case .sftp: SFTPService(b: b, password: password)
     case .webdav, .webdavs: WebDAVService(b: b, password: password)
+    case .smb: SMBService(b: b, password: password)
     }
 }
 
@@ -102,6 +104,64 @@ struct LocalService: FileService {
     func mkdir(_ path: String) async throws { try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false) }
 }
 
+// MARK: SMB: macOS mounts the share, then it is a folder on this Mac
+
+/// `b.path` is "/Share" or "/Share/start/folder". Paths in the pane are paths below the mount point, like /Volumes/Share/start/folder.
+struct SMBService: FileService {
+    let b: Bookmark, password: String
+    private var disk: LocalService { LocalService(root: "/") }
+    func start() async throws -> String {
+        let parts = b.path.split(separator: "/").map(String.init)
+        guard let share = parts.first else { throw ServiceError("Enter the share as the start folder, like /Public or /Public/Photos.") }
+        let (b, pw) = (b, password)
+        let mount = try await Task.detached { try mountSMB(b, share: share, password: pw) }.value
+        return ([mount] + parts.dropFirst()).joined(separator: "/")
+    }
+    func list(_ dir: String) async throws -> [RemoteFile] { try await disk.list(dir) }
+    func download(_ remote: String, to local: URL) async throws { try await disk.download(remote, to: local) }
+    func upload(_ local: URL, to remote: String) async throws { try await disk.upload(local, to: remote) }
+    func mkdir(_ path: String) async throws { try await disk.mkdir(path) }
+    func delete(_ f: RemoteFile) async throws {
+        // Most shares have no Trash; then the item is deleted, as the confirmation says.
+        do { try FileManager.default.trashItem(at: URL(fileURLWithPath: f.path), resultingItemURL: nil) }
+        catch { try FileManager.default.removeItem(atPath: f.path) }
+    }
+}
+
+func smbShareURL(_ b: Bookmark, share: String) -> URL? {
+    var c = URLComponents(); c.scheme = "smb"; c.host = b.host; c.path = "/" + share
+    if b.port != 445, b.port > 0 { c.port = b.port }
+    return c.url
+}
+
+/// The mount point of smb://host/share if it is already mounted, by Finder or by us.
+func mountedSMB(host: String, share: String) -> String? {
+    let vols = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: [.volumeURLForRemountingKey], options: []) ?? []
+    return vols.first {
+        guard let r = try? $0.resourceValues(forKeys: [.volumeURLForRemountingKey]).volumeURLForRemounting, r.scheme?.lowercased() == "smb" else { return false }
+        return r.host?.lowercased() == host.lowercased() && r.path.trimmingCharacters(in: ["/"]).lowercased() == share.lowercased()
+    }?.path
+}
+
+/// Mounts the share without any system dialog and returns its mount point. Blocks; call it off the main thread.
+func mountSMB(_ b: Bookmark, share: String, password: String) throws -> String {
+    if let m = mountedSMB(host: b.host, share: share) { return m }
+    guard let url = smbShareURL(b, share: share) else { throw ServiceError("“\(b.host)” is not a valid server name.") }
+    let open = NSMutableDictionary(dictionary: ["UIOption": "NoUI"])   // kNAUIOptionKey: kNAUIOptionNoUI
+    if b.user.isEmpty { open["Guest"] = true }                          // kNetFSUseGuestKey
+    var points: Unmanaged<CFArray>?
+    let r = NetFSMountURLSync(url as CFURL, nil, b.user.isEmpty ? nil : b.user as CFString, b.user.isEmpty ? nil : password as CFString, open, nil, &points)
+    if r == 0, let first = (points?.takeRetainedValue() as? [String])?.first { return first }
+    if r == EEXIST, let m = mountedSMB(host: b.host, share: share) { return m }
+    let why = switch r {
+    case EAUTH, EACCES, EPERM: "the user name or password is not right"
+    case ENOENT: "there is no share called “\(share)”"
+    case ETIMEDOUT, EHOSTUNREACH, EHOSTDOWN, ENETUNREACH, ECONNREFUSED: "the server can’t be reached"
+    default: String(cString: strerror(r))
+    }
+    throw ServiceError("Could not open \(url.absoluteString): \(why).")
+}
+
 // MARK: FTP / FTPS via the system curl
 
 struct FTPService: FileService {
@@ -117,7 +177,13 @@ struct FTPService: FileService {
     }
     private func curl(_ args: [String]) async throws -> String {
         let tls = b.proto == .ftps ? ["--ssl-reqd"] : []
-        let r = try await run("/usr/bin/curl", ["-sS", "--config", "-"] + tls + args, stdin: config)
+        // Give up instead of hanging when the server stops answering: no connection in 20 s, or a transfer stalled for 60 s.
+        let limits = ["--connect-timeout", "20", "--speed-limit", "1", "--speed-time", "60"]
+        try await FTPGate.shared.enter(b.host)
+        let r: (out: String, err: String, status: Int32)
+        do { r = try await run("/usr/bin/curl", ["-sS", "--config", "-"] + tls + limits + args, stdin: config) }
+        catch { await FTPGate.shared.leave(b.host); throw error }
+        await FTPGate.shared.leave(b.host)
         guard r.status == 0 else { throw ServiceError(r.err.trimmingCharacters(in: .whitespacesAndNewlines)) }
         return r.out
     }
@@ -131,6 +197,22 @@ struct FTPService: FileService {
     func upload(_ local: URL, to remote: String) async throws { _ = try await curl(["-T", local.path, url(remote)]) }
     func delete(_ f: RemoteFile) async throws { _ = try await curl(["-o", "/dev/null", "-Q", (f.isDir ? "RMD " : "DELE ") + f.path, url("/")]) }
     func mkdir(_ path: String) async throws { _ = try await curl(["-o", "/dev/null", "-Q", "MKD " + path, url("/")]) }
+}
+
+/// Every curl run is a new FTP login. Shared hosts often block an address that opens many at once,
+/// and then every later connection hangs, so at most two run per server at a time.
+actor FTPGate {
+    static let shared = FTPGate()
+    static let limit = 2
+    private var busy: [String: Int] = [:], queue: [String: [CheckedContinuation<Void, Never>]] = [:]
+    func enter(_ host: String) async throws {
+        if busy[host, default: 0] < Self.limit { busy[host, default: 0] += 1 }
+        else { await withCheckedContinuation { queue[host, default: []].append($0) } }   // leave() hands its slot over
+        if Task.isCancelled { leave(host); throw CancellationError() }
+    }
+    func leave(_ host: String) {
+        if var q = queue[host], !q.isEmpty { q.removeFirst().resume(); queue[host] = q } else { busy[host, default: 1] -= 1 }
+    }
 }
 
 // MARK: SFTP via the system OpenSSH sftp client

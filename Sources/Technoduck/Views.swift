@@ -651,9 +651,9 @@ struct ConnectionSheet: View {
                     TextField("Server", text: $bookmark.host, prompt: Text("example.com"))
                     TextField("Port", value: $bookmark.port, format: .number.grouping(.never))
                     TextField("Username", text: $bookmark.user, prompt: Text("Optional"))
-                    SecureField("Password", text: $password, prompt: Text(bookmark.proto == .sftp ? "Leave empty to use your SSH key" : "Optional"))
+                    SecureField("Password", text: $password, prompt: Text(bookmark.proto == .sftp ? "Leave empty to use your SSH key" : bookmark.proto == .smb ? "Leave both empty to log in as guest" : "Optional"))
                 }
-                TextField("Start folder", text: $bookmark.path, prompt: Text(bookmark.proto == .local ? homeDir : "Home folder"))
+                TextField(bookmark.proto == .smb ? "Share" : "Start folder", text: $bookmark.path, prompt: Text(bookmark.proto == .local ? homeDir : bookmark.proto == .smb ? "/Public or /Public/Photos" : "Home folder"))
                 if !isExisting { Toggle("Add to Bookmarks", isOn: $saveBookmark) }
                 Section("Sync") {
                     TextField("Exclude", text: Binding(get: { bookmark.excludes ?? "" }, set: { bookmark.excludes = $0.isEmpty ? nil : $0 }),
@@ -697,7 +697,7 @@ struct ConnectionSheet: View {
                     Task { await store.connect(b, password: pw) }
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(bookmark.proto != .local && bookmark.host.isEmpty)
+                .disabled(bookmark.proto != .local && bookmark.host.isEmpty || bookmark.proto == .smb && bookmark.path.split(separator: "/").isEmpty)
             }
             .padding()
         }

@@ -4,7 +4,7 @@
 
 A native macOS file-transfer client written in Swift and SwiftUI, with a local folder and a server folder side by side.
 
-**Protocols:** SFTP, FTP, FTPS, WebDAV (HTTP/HTTPS) and local disk.
+**Protocols:** SFTP, FTP, FTPS, WebDAV (HTTP/HTTPS), SMB and local disk. An SMB bookmark mounts its share with macOS's own file sharing (as a guest when you leave the user name empty), so it works like a folder on your Mac.
 
 **Website:** [gerbenhoogendam.github.io/technogoose](https://gerbenhoogendam.github.io/technogoose/) (source in `docs/`).
 
@@ -32,7 +32,7 @@ A native macOS file-transfer client written in Swift and SwiftUI, with a local f
 - **Start folder:** right-click a server folder › Set as Start Folder.
 - **One-click backup:** back up a server into a folder you choose, as dated snapshots. Unchanged files are APFS clones of the previous snapshot, so only changes are downloaded.
 - **Bookmarks in iCloud Drive:** Bookmarks › Sync Bookmarks with iCloud Drive, with a daily backup you can restore. Passwords stay in each Mac's Keychain.
-- **Import from Cyberduck:** Bookmarks › Import from Cyberduck… brings in its SFTP, FTP, FTPS and WebDAV bookmarks. Importing twice adds nothing new; passwords are asked on first connect.
+- **Import from Cyberduck:** Bookmarks › Import from Cyberduck… brings in its SFTP, FTP, FTPS, WebDAV and SMB bookmarks. Importing twice adds nothing new; passwords are asked on first connect.
 - **Edit in your own app:** open a server file in its default app; every save is uploaded back to the server.
 
 Passwords are stored in the macOS Keychain. SFTP uses the system `sftp` (your SSH keys work), and FTP/FTPS use the system `curl`.

@@ -265,6 +265,10 @@ if CommandLine.arguments.contains("--self-test") {
     let b = bookmark(fromQuickConnect: "ftp://ann@example.com:2121/pub")
     precondition(b.proto == .ftp && b.user == "ann" && b.host == "example.com" && b.port == 2121 && b.path == "/pub")
     precondition(bookmark(fromQuickConnect: "example.com").proto == .sftp)
+    let smb = bookmark(fromQuickConnect: "smb://ann@nas.local/Public/Photos")
+    precondition(smb.proto == .smb && smb.port == 445 && smb.host == "nas.local" && smb.path == "/Public/Photos")
+    precondition(smb.url == "smb://ann@nas.local/Public/Photos" && smb.url("/Volumes/Public-1/Photos/a b.jpg") == "smb://ann@nas.local/Public/Photos/a b.jpg")
+    precondition(smbShareURL(smb, share: "Public")?.absoluteString == "smb://nas.local/Public" && bookmark(fromCyberduck: ["Protocol": "smb", "Hostname": "nas"])?.port == 445)
     let cd = bookmark(fromCyberduck: ["Protocol": "davs", "Hostname": "dav.example.com", "Port": "8443", "Username": "ann", "Nickname": "Docs", "Path": "/files", "UUID": "02A48079-3F4F-4D87-91E6-4997090D217A"])
     precondition(cd?.proto == .webdavs && cd?.port == 8443 && cd?.nickname == "Docs" && cd?.path == "/files" && cd?.id.uuidString == "02A48079-3F4F-4D87-91E6-4997090D217A")
     precondition(bookmark(fromCyberduck: ["Protocol": "s3", "Hostname": "s3.amazonaws.com"]) == nil && bookmark(fromCyberduck: ["Protocol": "ftp", "Hostname": "h"])?.port == 21)
@@ -285,6 +289,18 @@ if CommandLine.arguments.contains("--self-test") {
     let done = DispatchSemaphore(value: 0)
     Task.detached { do { try await syncEngineSelfTest() } catch { fatalError("sync engine: \(error)") }; done.signal() }
     done.wait()
+    // At most FTPGate.limit FTP connections per server, and every slot comes back.
+    final class Peak: @unchecked Sendable { let lock = NSLock(); var now = 0, max = 0; func step(_ d: Int) { lock.withLock { now += d; max = Swift.max(max, now) } } }
+    let peak = Peak()
+    Task.detached {
+        await withTaskGroup(of: Void.self) { g in
+            for _ in 0..<8 { g.addTask { try? await FTPGate.shared.enter("h"); peak.step(1); try? await Task.sleep(for: .milliseconds(20)); peak.step(-1); await FTPGate.shared.leave("h") } }
+        }
+        try? await FTPGate.shared.enter("h"); try? await FTPGate.shared.enter("h"); await FTPGate.shared.leave("h"); await FTPGate.shared.leave("h")
+        done.signal()
+    }
+    done.wait()
+    precondition(peak.max == FTPGate.limit && peak.now == 0, "FTP gate let \(peak.max) through")
     print("self-test ok"); exit(0)
 }
 

@@ -687,6 +687,7 @@ func bookmark(fromQuickConnect text: String) -> Bookmark {
     case "ftps": b.proto = .ftps
     case "http", "dav", "webdav": b.proto = .webdav
     case "https", "davs", "webdavs": b.proto = .webdavs
+    case "smb", "cifs": b.proto = .smb
     default: b.proto = .sftp
     }
     b.host = host; b.user = u.user ?? ""; b.port = u.port ?? b.proto.defaultPort; b.path = u.path
@@ -702,6 +703,7 @@ func bookmark(fromCyberduck d: [String: Any]) -> Bookmark? {
     case "ftps": proto = .ftps   // Cyberduck's FTP-SSL is explicit TLS, like ours
     case "dav": proto = .webdav
     case "davs": proto = .webdavs
+    case "smb": proto = .smb
     default: return nil
     }
     guard let host = d["Hostname"] as? String, !host.isEmpty else { return nil }
