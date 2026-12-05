@@ -56,12 +56,16 @@ func run(_ tool: String, _ args: [String], stdin: String = "", env: [String: Str
         p.environment = ProcessInfo.processInfo.environment.merging(env) { $1 }
         let (i, o, e) = (Pipe(), Pipe(), Pipe())
         p.standardInput = i; p.standardOutput = o; p.standardError = e
+        // Not waitUntilExit(): on a GCD thread it can miss the exit and wait forever, which froze whole syncs.
+        let exited = DispatchGroup()
+        exited.enter()
+        p.terminationHandler = { _ in exited.leave() }
         do { try p.run() } catch { cont.resume(throwing: error); return }
         i.fileHandleForWriting.write(Data(stdin.utf8)); try? i.fileHandleForWriting.close()
         DispatchQueue.global().async {
             let out = o.fileHandleForReading.readDataToEndOfFile()
             let err = e.fileHandleForReading.readDataToEndOfFile()
-            p.waitUntilExit()
+            exited.wait()
             cont.resume(returning: (String(decoding: out, as: UTF8.self), String(decoding: err, as: UTF8.self), p.terminationStatus))
         }
     }

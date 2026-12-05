@@ -301,6 +301,12 @@ if CommandLine.arguments.contains("--self-test") {
     }
     done.wait()
     precondition(peak.max == FTPGate.limit && peak.now == 0, "FTP gate let \(peak.max) through")
+    // run() must notice every exit: 1000 short processes, a few at a time, like a sync's curl calls.
+    Task.detached {
+        for _ in 0..<250 { await withTaskGroup(of: Void.self) { g in for _ in 0..<4 { g.addTask { _ = try? await run("/usr/bin/true", []) } } } }
+        done.signal()
+    }
+    precondition(done.wait(timeout: .now() + 60) == .success, "run() missed a process exit")
     print("self-test ok"); exit(0)
 }
 
